@@ -113,7 +113,9 @@ def run_app(
                     window.events.minimized += srv.app.state.session.lock
                 except AttributeError:  # older pywebview without the minimized event
                     pass
-            webview.start(_apply_window_icon)
+            # icon=: without it pywebview takes the window icon from python.exe, which is the
+            # generic icon on the taskbar button. The helper still runs as a safety net.
+            webview.start(_apply_window_icon, icon=str(ICON_PATH))
         finally:
             srv.stop()
     finally:

@@ -89,6 +89,25 @@ def test_the_bundled_icon_is_a_real_multi_size_ico():
     assert {16, 20, 24, 32, 48, 64, 128, 256} <= _ico_sizes(data)
 
 
+def _ico_frame_kinds(data: bytes) -> dict[int, str]:
+    kinds = {}
+    for i in range(int.from_bytes(data[4:6], "little")):
+        entry = 6 + 16 * i
+        size = data[entry] or 256
+        offset = int.from_bytes(data[entry + 12:entry + 16], "little")
+        head = data[offset:offset + 4]
+        kinds[size] = "png" if head == b"\x89PNG" else "bmp" if head == b"(\x00\x00\x00" else "?"
+    return kinds
+
+
+def test_small_frames_are_classic_bitmaps_and_only_256_is_png():
+    # .NET's Icon class (used by pywebview on Windows) and older shell components read classic
+    # bitmap frames everywhere; PNG data is the universally accepted format only at 256 px.
+    kinds = _ico_frame_kinds(wi.ICON_PATH.read_bytes())
+    assert kinds[256] == "png"
+    assert all(kind == "bmp" for size, kind in kinds.items() if size < 256), kinds
+
+
 def test_the_repo_level_icon_matches_the_one_bundled_in_the_package():
     # assets/icon.ico feeds the exe build and the shortcuts; the packaged copy feeds the window.
     assert (REPO / "assets" / "icon.ico").read_bytes() == wi.ICON_PATH.read_bytes()

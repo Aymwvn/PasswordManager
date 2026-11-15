@@ -1,6 +1,7 @@
 import sys
 import types
 import urllib.request
+from pathlib import Path
 
 import pytest
 
@@ -59,6 +60,7 @@ def fake_webview(monkeypatch):
     def start(func=None, *_a, **_k):
         calls["started"] = True
         calls["start_func"] = func
+        calls["start_kwargs"] = _k
         with urllib.request.urlopen(calls["url"] + "api/status", timeout=5) as res:  # noqa: S310
             calls["status_during_run"] = res.status
         calls["window"].events.minimized.fire()  # simulate the user minimizing the window
@@ -164,3 +166,9 @@ def test_icon_helper_gives_up_quietly(monkeypatch):
     monkeypatch.setattr(desktop, "set_window_icon", lambda *a, **k: False)
     monkeypatch.setattr(desktop.time, "sleep", lambda _s: None)
     desktop._apply_window_icon()  # must simply return, never raise or hang
+
+
+def test_the_icon_is_handed_to_pywebview_so_the_taskbar_button_is_not_pythons(tmp_path, fake_webview):
+    desktop.run_app(tmp_path / "v.bin")
+    icon = fake_webview["start_kwargs"]["icon"]
+    assert icon.endswith("icon.ico") and Path(icon).is_file()
